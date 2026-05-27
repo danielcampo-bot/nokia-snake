@@ -3,9 +3,8 @@
 A small, browser-based clone of the classic **Snake** game from the Nokia 3310.
 
 - Pure vanilla HTML / CSS / JS — no framework, no build step.
-- No backend, no external API calls. Anything that would normally need an API
-  (e.g. the "Top 10" leaderboard) is **stubbed with local data** and labeled as
-  a demo.
+- No backend, no external API calls. Enter your name before playing; scores are
+  saved to a **local Top 10** on this device (`localStorage`).
 - MIT licensed and intended to be public / open source.
 
 ## Run it

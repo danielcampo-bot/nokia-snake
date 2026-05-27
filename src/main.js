@@ -1,35 +1,31 @@
 // Bootstraps the game, wires input, runs the tick loop, and handles
-// overlays, high score persistence, and the stubbed leaderboard.
+// overlays, high score persistence, and the local name + leaderboard.
 
 import { Game } from "./game.js";
 import { Renderer } from "./render.js";
+import {
+  loadEntries,
+  normalizeName,
+  readLastName,
+  recordEntry,
+  toRankedList,
+  writeLastName,
+} from "./leaderboard.js";
 
 const HIGH_SCORE_KEY = "nokia-snake:bestScore";
-
-const FALLBACK_LEADERBOARD = {
-  label: "Demo leaderboard — not live",
-  entries: [
-    { rank: 1, name: "NOK", score: 312 },
-    { rank: 2, name: "ADA", score: 287 },
-    { rank: 3, name: "LIN", score: 244 },
-    { rank: 4, name: "GRC", score: 221 },
-    { rank: 5, name: "TUR", score: 198 },
-    { rank: 6, name: "RIT", score: 176 },
-    { rank: 7, name: "HOP", score: 151 },
-    { rank: 8, name: "KAY", score: 134 },
-    { rank: 9, name: "BEN", score: 121 },
-    { rank: 10, name: "GAB", score: 104 },
-  ],
-};
 
 const canvas = document.getElementById("screen");
 const scoreEl = document.getElementById("score");
 const bestEl = document.getElementById("best");
+const hudPlayer = document.getElementById("hud-player");
 const overlay = document.getElementById("overlay");
 const overlayScore = document.getElementById("overlay-score");
 const overlayBest = document.getElementById("overlay-best");
 const overlayHint = document.getElementById("overlay-hint");
 const pauseOverlay = document.getElementById("pause-overlay");
+const startOverlay = document.getElementById("start-overlay");
+const startForm = document.getElementById("start-form");
+const playerNameInput = document.getElementById("player-name");
 const dpad = document.getElementById("dpad");
 const lbList = document.getElementById("lb-list");
 const lbNote = document.getElementById("lb-note");
@@ -40,10 +36,13 @@ const renderer = new Renderer(canvas, game);
 let bestScore = readBestScore();
 let tickTimer = null;
 let paused = false;
-let rafHandle = null;
-let started = false;
+let drawStarted = false;
+let playing = false;
+let playerName = null;
 
 bestEl.textContent = String(bestScore);
+playerNameInput.value = readLastName();
+refreshLeaderboardUi();
 
 function readBestScore() {
   try {
@@ -72,12 +71,25 @@ function updateHud() {
   }
 }
 
+function setHudPlayer(name) {
+  if (name) {
+    hudPlayer.hidden = false;
+    hudPlayer.textContent = name;
+    hudPlayer.title = `Playing as ${name}`;
+  } else {
+    hudPlayer.hidden = true;
+    hudPlayer.textContent = "";
+  }
+}
+
 function showOverlay() {
+  recordEntry(playerName, game.score);
+  refreshLeaderboardUi();
   overlayScore.textContent = String(game.score);
   overlayBest.textContent = String(bestScore);
   overlayHint.textContent = isTouch()
-    ? "Tap ● to restart"
-    : "Press SPACE to restart";
+    ? "Tap ● to play again"
+    : "Press SPACE to play again";
   overlay.classList.remove("overlay--hidden");
 }
 
@@ -93,50 +105,75 @@ function hidePauseOverlay() {
   pauseOverlay.classList.add("overlay--hidden");
 }
 
+function showStartOverlay() {
+  startOverlay.classList.remove("overlay--hidden");
+  playerNameInput.focus();
+}
+
+function hideStartOverlay() {
+  startOverlay.classList.add("overlay--hidden");
+}
+
 function scheduleTick() {
   clearTimeout(tickTimer);
-  if (game.gameOver || paused) return;
+  if (!playing || game.gameOver || paused) return;
   tickTimer = setTimeout(runTick, game.intervalMs);
 }
 
 function runTick() {
-  const prevInterval = game.intervalMs;
   const ev = game.tick();
   if (ev.died) {
     updateHud();
+    playing = false;
     showOverlay();
     return;
   }
   if (ev.ate) updateHud();
-  // intervalMs may have changed — schedule next tick with the new value.
-  void prevInterval; // (kept for clarity if we later want to detect change)
   scheduleTick();
 }
 
 function drawLoop() {
   renderer.draw();
-  rafHandle = requestAnimationFrame(drawLoop);
+  requestAnimationFrame(drawLoop);
 }
 
-function startLoops() {
-  if (!started) {
+function ensureDrawLoop() {
+  if (!drawStarted) {
     drawLoop();
-    started = true;
+    drawStarted = true;
   }
-  scheduleTick();
 }
 
-function restart() {
+function beginPlay(name) {
+  playerName = name;
+  writeLastName(name);
+  setHudPlayer(name);
+  hideStartOverlay();
   game.reset();
   paused = false;
   hidePauseOverlay();
   hideOverlay();
   updateHud();
+  playing = true;
+  scheduleTick();
+}
+
+function restart() {
+  if (!playerName) {
+    showStartOverlay();
+    return;
+  }
+  game.reset();
+  paused = false;
+  hidePauseOverlay();
+  hideOverlay();
+  updateHud();
+  playing = true;
   scheduleTick();
 }
 
 function setPaused(next) {
-  if (game.gameOver) return; // no pausing the game-over screen
+  if (!playing || game.gameOver) return;
   if (paused === next) return;
   paused = next;
   if (paused) {
@@ -147,6 +184,63 @@ function setPaused(next) {
     scheduleTick();
   }
 }
+
+function refreshLeaderboardUi() {
+  const entries = loadEntries();
+  const ranked = toRankedList(entries);
+  lbNote.textContent =
+    ranked.length === 0
+      ? "Play to claim the first spot"
+      : "Local high scores on this device";
+  lbList.innerHTML = "";
+  if (ranked.length === 0) {
+    const li = document.createElement("li");
+    li.className = "lb-empty";
+    const span = document.createElement("span");
+    span.className = "lb-name";
+    span.style.gridColumn = "1 / -1";
+    span.textContent = "No scores yet";
+    li.append(span);
+    lbList.appendChild(li);
+    return;
+  }
+  for (const e of ranked) {
+    const li = document.createElement("li");
+    if (playerName && e.name.toUpperCase() === playerName.toUpperCase()) {
+      li.classList.add("lb-you");
+    }
+    const rank = document.createElement("span");
+    rank.className = "lb-rank";
+    rank.textContent = String(e.rank);
+    const name = document.createElement("span");
+    name.className = "lb-name";
+    name.textContent = e.name;
+    const score = document.createElement("span");
+    score.className = "lb-score";
+    score.textContent = String(e.score);
+    li.append(rank, name, score);
+    lbList.appendChild(li);
+  }
+}
+
+// ---------- Start form ----------
+
+startForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = normalizeName(playerNameInput.value);
+  if (!name) {
+    playerNameInput.focus();
+    playerNameInput.setCustomValidity("Enter a name (letters or numbers)");
+    playerNameInput.reportValidity();
+    return;
+  }
+  playerNameInput.setCustomValidity("");
+  beginPlay(name);
+});
+
+playerNameInput.addEventListener("input", () => {
+  playerNameInput.setCustomValidity("");
+});
 
 // ---------- Input: keyboard ----------
 
@@ -165,9 +259,16 @@ window.addEventListener(
   "keydown",
   (e) => {
     if (e.repeat) return;
+    if (!startOverlay.classList.contains("overlay--hidden")) {
+      if (e.code === "Enter" && document.activeElement === playerNameInput) {
+        startForm.requestSubmit();
+        e.preventDefault();
+      }
+      return;
+    }
     const dir = KEY_DIRS[e.code];
     if (dir) {
-      if (game.gameOver) return;
+      if (!playing || game.gameOver) return;
       game.setDirection(dir);
       e.preventDefault();
       return;
@@ -177,7 +278,7 @@ window.addEventListener(
       else setPaused(!paused);
       e.preventDefault();
     } else if (e.code === "KeyP") {
-      if (!game.gameOver) setPaused(!paused);
+      if (playing && !game.gameOver) setPaused(!paused);
       e.preventDefault();
     }
   },
@@ -197,8 +298,6 @@ function ensureDpadVisible() {
   dpad.hidden = false;
 }
 
-// Show D-pad eagerly on coarse-pointer devices; otherwise the first touch
-// anywhere on the document reveals it.
 if (isTouch()) ensureDpadVisible();
 window.addEventListener(
   "touchstart",
@@ -209,6 +308,7 @@ window.addEventListener(
 );
 
 dpad.addEventListener("click", (e) => {
+  if (!startOverlay.classList.contains("overlay--hidden")) return;
   const btn = e.target.closest(".dpad-btn");
   if (!btn) return;
   const dir = btn.dataset.dir;
@@ -217,7 +317,7 @@ dpad.addEventListener("click", (e) => {
     else setPaused(!paused);
     return;
   }
-  if (game.gameOver) return;
+  if (!playing || game.gameOver) return;
   game.setDirection(dir);
 });
 
@@ -228,45 +328,9 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("blur", () => setPaused(true));
 
-// ---------- Stubbed leaderboard ----------
-
-async function loadLeaderboard() {
-  try {
-    const res = await fetch("./src/data/leaderboard.json", { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-  } catch {
-    // Likely opened via file:// — fall back to the embedded copy so the UI
-    // is still useful without a local server.
-    return FALLBACK_LEADERBOARD;
-  }
-}
-
-function renderLeaderboard(data) {
-  if (data && typeof data.label === "string") lbNote.textContent = data.label;
-  const entries = (data && Array.isArray(data.entries) ? data.entries : []).slice(
-    0,
-    10
-  );
-  lbList.innerHTML = "";
-  for (const e of entries) {
-    const li = document.createElement("li");
-    const rank = document.createElement("span");
-    rank.className = "lb-rank";
-    rank.textContent = String(e.rank ?? "");
-    const name = document.createElement("span");
-    name.className = "lb-name";
-    name.textContent = String(e.name ?? "???").slice(0, 8);
-    const score = document.createElement("span");
-    score.className = "lb-score";
-    score.textContent = String(e.score ?? 0);
-    li.append(rank, name, score);
-    lbList.appendChild(li);
-  }
-}
-
 // ---------- Boot ----------
 
+game.reset();
 updateHud();
-startLoops();
-loadLeaderboard().then(renderLeaderboard);
+ensureDrawLoop();
+showStartOverlay();

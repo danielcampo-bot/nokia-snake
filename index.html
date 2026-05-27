@@ -23,6 +23,7 @@
               <span class="hud-label">SCORE</span>
               <span id="score">0</span>
             </div>
+            <div class="hud-player" id="hud-player" hidden></div>
             <div class="hud-best">
               <span class="hud-label">BEST</span>
               <span id="best">0</span>
@@ -60,6 +61,36 @@
               aria-hidden="true"
             >
               <p class="overlay-title">PAUSED</p>
+            </div>
+
+            <div
+              id="start-overlay"
+              class="overlay"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="start-title"
+            >
+              <p id="start-title" class="overlay-title">SNAKE</p>
+              <p class="overlay-line">Enter your name to play</p>
+              <form id="start-form" class="start-form">
+                <label class="start-label" for="player-name">NAME</label>
+                <input
+                  id="player-name"
+                  class="start-input"
+                  type="text"
+                  name="player"
+                  maxlength="8"
+                  autocomplete="nickname"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  required
+                  placeholder="YOU"
+                />
+                <button type="submit" class="start-btn">PLAY</button>
+              </form>
+              <p class="overlay-hint start-hint">
+                Scores save on this device
+              </p>
             </div>
           </div>
         </div>
@@ -110,7 +141,7 @@
 
       <section class="leaderboard" aria-labelledby="lb-title">
         <h2 id="lb-title" class="lb-title">Top 10</h2>
-        <p class="lb-note" id="lb-note">Demo leaderboard — not live</p>
+        <p class="lb-note" id="lb-note">Local high scores on this device</p>
         <ol id="lb-list" class="lb-list" aria-live="polite"></ol>
       </section>
 
