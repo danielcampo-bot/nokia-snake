@@ -1,0 +1,15 @@
+{
+  "label": "Demo leaderboard — not live",
+  "entries": [
+    { "rank": 1, "name": "NOK", "score": 312 },
+    { "rank": 2, "name": "ADA", "score": 287 },
+    { "rank": 3, "name": "LIN", "score": 244 },
+    { "rank": 4, "name": "GRC", "score": 221 },
+    { "rank": 5, "name": "TUR", "score": 198 },
+    { "rank": 6, "name": "RIT", "score": 176 },
+    { "rank": 7, "name": "HOP", "score": 151 },
+    { "rank": 8, "name": "KAY", "score": 134 },
+    { "rank": 9, "name": "BEN", "score": 121 },
+    { "rank": 10, "name": "GAB", "score": 104 }
+  ]
+}

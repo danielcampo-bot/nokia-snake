@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark light" />
+    <title>Snake — Nokia 3310 Clone</title>
+    <link rel="stylesheet" href="./styles/styles.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%239bbc0f'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%230f380f'/%3E%3Crect x='4' y='2' width='2' height='2' fill='%230f380f'/%3E%3Crect x='6' y='2' width='2' height='2' fill='%230f380f'/%3E%3Crect x='10' y='8' width='2' height='2' fill='%230f380f'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <main class="stage">
+      <div class="phone" aria-label="Nokia-style handheld">
+        <div class="screen" role="application" aria-label="Snake game">
+          <header class="hud">
+            <div class="hud-score" aria-live="polite">
+              <span class="hud-label">SCORE</span>
+              <span id="score">0</span>
+            </div>
+            <div class="hud-best">
+              <span class="hud-label">BEST</span>
+              <span id="best">0</span>
+            </div>
+          </header>
+
+          <div class="canvas-wrap">
+            <canvas
+              id="screen"
+              width="320"
+              height="320"
+              aria-label="Snake play field"
+            ></canvas>
+
+            <div
+              id="overlay"
+              class="overlay overlay--hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="overlay-title"
+            >
+              <p id="overlay-title" class="overlay-title">GAME OVER</p>
+              <p class="overlay-line">
+                Score <span id="overlay-score">0</span>
+              </p>
+              <p class="overlay-line">Best <span id="overlay-best">0</span></p>
+              <p id="overlay-hint" class="overlay-hint">
+                Press SPACE to restart
+              </p>
+            </div>
+
+            <div
+              id="pause-overlay"
+              class="overlay overlay--hidden overlay--soft"
+              aria-hidden="true"
+            >
+              <p class="overlay-title">PAUSED</p>
+            </div>
+          </div>
+        </div>
+
+        <nav id="dpad" class="dpad" aria-label="On-screen controls" hidden>
+          <button
+            type="button"
+            class="dpad-btn dpad-up"
+            data-dir="up"
+            aria-label="Up"
+          >
+            ▲
+          </button>
+          <button
+            type="button"
+            class="dpad-btn dpad-left"
+            data-dir="left"
+            aria-label="Left"
+          >
+            ◀
+          </button>
+          <button
+            type="button"
+            class="dpad-btn dpad-action"
+            data-dir="action"
+            aria-label="Restart or pause"
+          >
+            ●
+          </button>
+          <button
+            type="button"
+            class="dpad-btn dpad-right"
+            data-dir="right"
+            aria-label="Right"
+          >
+            ▶
+          </button>
+          <button
+            type="button"
+            class="dpad-btn dpad-down"
+            data-dir="down"
+            aria-label="Down"
+          >
+            ▼
+          </button>
+        </nav>
+      </div>
+
+      <section class="leaderboard" aria-labelledby="lb-title">
+        <h2 id="lb-title" class="lb-title">Top 10</h2>
+        <p class="lb-note" id="lb-note">Demo leaderboard — not live</p>
+        <ol id="lb-list" class="lb-list" aria-live="polite"></ol>
+      </section>
+
+      <footer class="credits">
+        <p>
+          Vanilla HTML/CSS/JS · No backend · MIT ·
+          <a
+            href="https://en.wikipedia.org/wiki/Nokia_3310"
+            target="_blank"
+            rel="noopener noreferrer"
+            >About the 3310</a
+          >
+        </p>
+      </footer>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
