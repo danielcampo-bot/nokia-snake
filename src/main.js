@@ -83,8 +83,10 @@ function setHudPlayer(name) {
 }
 
 function showOverlay() {
-  recordEntry(playerName, game.score);
-  refreshLeaderboardUi();
+  if (playerName) {
+    recordEntry(playerName, game.score);
+    refreshLeaderboardUi();
+  }
   overlayScore.textContent = String(game.score);
   overlayBest.textContent = String(bestScore);
   overlayHint.textContent = isTouch()
@@ -122,7 +124,7 @@ function scheduleTick() {
 
 function runTick() {
   const ev = game.tick();
-  if (ev.died) {
+  if (ev.died || game.gameOver) {
     updateHud();
     playing = false;
     showOverlay();
@@ -262,6 +264,8 @@ window.addEventListener(
     if (!startOverlay.classList.contains("overlay--hidden")) {
       if (e.code === "Enter" && document.activeElement === playerNameInput) {
         startForm.requestSubmit();
+        e.preventDefault();
+      } else if (KEY_DIRS[e.code] || e.code === "Space") {
         e.preventDefault();
       }
       return;

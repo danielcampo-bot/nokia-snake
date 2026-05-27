@@ -67,9 +67,12 @@ function saveEntries(entries) {
 }
 
 export function recordEntry(name, score) {
+  const safeName = normalizeName(name) ?? (typeof name === "string" ? name.trim().slice(0, MAX_NAME_LEN) : null);
+  if (!safeName) return loadEntries();
+
   const entries = loadEntries();
   entries.push({
-    name,
+    name: safeName,
     score: Math.max(0, Math.floor(score)),
     at: new Date().toISOString(),
   });
