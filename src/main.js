@@ -262,10 +262,15 @@ window.addEventListener(
   (e) => {
     if (e.repeat) return;
     if (!startOverlay.classList.contains("overlay--hidden")) {
-      if (e.code === "Enter" && document.activeElement === playerNameInput) {
+      const typingName = document.activeElement === playerNameInput;
+      if (e.code === "Enter" && typingName) {
         startForm.requestSubmit();
         e.preventDefault();
-      } else if (KEY_DIRS[e.code] || e.code === "Space") {
+      } else if (
+        !typingName &&
+        (KEY_DIRS[e.code] || e.code === "Space")
+      ) {
+        // Block WASD / arrows only when not entering a name (W/A/S/D are valid letters).
         e.preventDefault();
       }
       return;
