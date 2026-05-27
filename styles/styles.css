@@ -330,11 +330,12 @@ body {
 }
 
 .lb-title {
-  font-size: 14px;
-  letter-spacing: 0.18em;
+  font-size: clamp(11px, 2.8vmin, 14px);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   margin: 0 0 2px;
   color: #c8e6a0;
+  line-height: 1.3;
 }
 
 .lb-note {
